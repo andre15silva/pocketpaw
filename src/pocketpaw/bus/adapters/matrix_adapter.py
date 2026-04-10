@@ -73,6 +73,26 @@ class MatrixAdapter(BaseChannelAdapter):
             self._client.access_token = self.access_token
             self._client.user_id = self.user_id
             self._client.device_id = self.device_id
+            # Verify the token is valid and bind the resolved user_id/device_id
+            try:
+                from nio import WhoamiResponse
+
+                whoami = await self._client.whoami()
+                if isinstance(whoami, WhoamiResponse):
+                    self._client.user_id = whoami.user_id
+                    if whoami.device_id:
+                        self._client.device_id = whoami.device_id
+                    logger.info(
+                        "Matrix token verified: user=%s device=%s",
+                        whoami.user_id,
+                        whoami.device_id,
+                    )
+                else:
+                    logger.error("Matrix access token is invalid or expired: %s", whoami)
+                    return
+            except Exception as e:
+                logger.error("Matrix whoami failed: %s", e)
+                return
         elif self.password:
             resp = await self._client.login(self.password, device_name="PocketPaw")
             if hasattr(resp, "access_token"):
