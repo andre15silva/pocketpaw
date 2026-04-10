@@ -60,7 +60,13 @@ class MatrixAdapter(BaseChannelAdapter):
         except ImportError:
             from pocketpaw.bus.adapters import auto_install
 
-            auto_install("matrix", "nio")
+            result = auto_install("matrix", "nio")
+            if result.get("status") == "restart_required":
+                raise RuntimeError(
+                    f"matrix-nio was installed but requires a server restart to load. "
+                    f"{result.get('message', '')} "
+                    f"The Matrix adapter will not start until after the restart."
+                )
             from nio import AsyncClient, RoomMessageText
 
         self._client = AsyncClient(
